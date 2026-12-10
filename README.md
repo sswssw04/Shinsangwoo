@@ -27,3 +27,8 @@
 - `tour.html` — 가상의 한국형 격투기 캠프 SHADOW CAMP 제주 2박 3일 (캠프 무대 3곳·미트 코치·파이터 일과·예시 가격·문의)
 - `promo.html` — 15초 글자 홍보 영상 (자동 재생, 다시보기 버튼). `promo.html?capture`는 영상 파일 렌더링용
 - `index.html` — 하단에 "관광 페이지 보기 / 홍보 영상 보기" 버튼 추가
+
+## AI 자동 판정 (SHADOW ARENA LAB)
+- MediaPipe Pose 관절 좌표로 잽·크로스·훅·더킹을 판정 (팔꿈치 각도, 손이 앞으로 나온 정도, 팔꿈치 높이, 어깨 높이 변화)
+- 판정이 너무 잘/안 잡히면 `app.js`의 `TUNE` 숫자만 조절
+- 주소 뒤에 `?debug`를 붙이면(예: index.html?debug#app) "방금 인식" 칸에 각도·수치가 표시돼 조절할 때 편함
