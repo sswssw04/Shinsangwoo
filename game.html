@@ -85,6 +85,12 @@ h1{font-size:42px;line-height:1.1;margin:8px 0 6px;letter-spacing:-.03em}h1 span
 .coupon .code{display:inline-block;margin-top:8px;font-weight:900;letter-spacing:.12em;background:#080e1a;border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:14px;color:var(--cyan)}
 .next{font-size:13px;color:var(--muted);margin-bottom:4px}
 .note{font-size:11px;color:var(--muted);margin-top:10px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin-bottom:10px}
+.modes button{background:#121e31;border:1px solid var(--line);color:var(--text);border-radius:12px;padding:10px 6px;font-weight:900;font-size:16px;line-height:1.2}
+.modes button small{display:block;font-size:11px;color:var(--muted);font-weight:700;margin-top:2px}
+.modes button.on{background:var(--cyan);color:#06141f;border-color:var(--cyan)}.modes button.on small{color:#06141fcc}
+.modes button.pro.on{background:var(--pink);border-color:var(--pink);color:#fff}.modes button.pro.on small{color:#fffc}
+.app.basic .gauge{visibility:hidden}
 </style></head><body>
 <div class="app" id="app">
  <header><a class="icon-btn" href="index.html" aria-label="홈으로">← 홈</a><div class="logo">⬡ SHADOW <b>ARENA</b></div><button class="icon-btn" id="mute" aria-label="소리 끄기">🔊</button></header>
@@ -106,18 +112,24 @@ h1{font-size:42px;line-height:1.1;margin:8px 0 6px;letter-spacing:-.03em}h1 span
  <section class="screen" id="start">
   <div class="eyebrow">SHADOW ARENA 미니게임 · 1인칭</div>
   <h1>미트를<br><span>쳐라!</span></h1>
-  <p class="lead">30초 · 4단계 · 코치가 대주는 미트를 쳐라</p>
-  <div class="rules">
+  <div class="modes"><button id="mBasic" class="on">초급<small>기본 · 탭만 하면 OK</small></button><button id="mPro" class="pro">중급<small>1인칭 · 원투 · 클린치</small></button></div>
+  <div class="rules" id="rulesBasic">
+   <div><svg viewBox="0 0 100 100"><use href="#mittSym"/></svg><span><b>미트</b>를 탭/클릭 = <b class="p">+1점</b></span></div>
+   <div><span class="ic">⏱️</span><span>30초 동안 같은 속도 · 함정 없음</span></div>
+   <div><span class="ic">🎟️</span><span><b class="p">20점 이상</b>이면 가상 쿠폰!</span></div>
+  </div>
+  <div class="rules" id="rulesPro" hidden>
    <div><svg viewBox="0 0 100 100"><use href="#mittSym"/></svg><span><b>시안 미트</b> 탭/클릭 = 잽 <b class="p">+1</b></span></div>
    <div><svg viewBox="0 0 100 100"><use href="#otSym"/></svg><span><b>분홍 원투 미트</b> 더블탭/더블클릭 = 원투 <b class="p">+2</b></span></div>
    <div><svg viewBox="0 0 100 100"><use href="#goldSym"/></svg><span><b>황금 미트</b> <b class="p">+4</b> · 금방 사라져요</span></div>
    <div><svg viewBox="0 0 100 100"><use href="#fistSym"/></svg><span><b>코치 주먹</b> <b class="m">−3</b> · 게이지도 깎여요</span></div>
-   <div><span class="ic">🔥</span><span>5연속부터 한 방에 <b class="p">+1 보너스</b> · 놓치거나 헛치면 콤보 끊김</span></div>
+   <div><span class="ic">🔥</span><span>3연속부터 한 방에 <b class="p">+1 보너스</b> · 놓치거나 헛치면 콤보 끊김</span></div>
+   <div><span class="ic">⚡</span><span>7.5초마다 빨라지는 4단계</span></div>
    <div><svg viewBox="0 0 100 100"><use href="#bagSym"/></svg><span><b class="o">게이지 100%</b> → 샌드백 등장 · <b>꾹 눌러 잡고</b> 다른 손으로 <b class="o">파운딩 +1씩</b><br><small style="color:var(--muted)">PC: 왼쪽 버튼 누른 채 오른쪽 클릭 연타 · 폰: 한 손가락 누른 채 다른 손가락 연타</small></span></div>
   </div>
   <button class="btn" id="go">시작하기</button>
   <div class="best" id="bestStart">최고 기록 0점</div>
-  <p class="note">40점·60점·80점마다 다른 가상 쿠폰을 받을 수 있어요.</p>
+  <p class="note" id="modeNote">초급: 20점 이상이면 쿠폰 · 중급: 등급별 쿠폰</p>
  </section>
 
  <section class="screen" id="result" hidden>
@@ -128,6 +140,7 @@ h1{font-size:42px;line-height:1.1;margin:8px 0 6px;letter-spacing:-.03em}h1 span
   <div class="coupon" id="coupon"></div>
   <div class="next" id="next"></div>
   <button class="btn" id="again">다시 하기</button>
+  <button class="btn alt" id="toMenu">모드 바꾸기</button>
   <a class="btn alt" href="index.html">SHADOW ARENA 홈페이지로 →</a>
   <p class="note">쿠폰은 수업 과제용 가상 쿠폰이며 실제로 사용할 수 없습니다.</p>
  </section>
@@ -150,21 +163,26 @@ h1{font-size:42px;line-height:1.1;margin:8px 0 6px;letter-spacing:-.03em}h1 span
 <script>
 // ───────── 밸런스 조절 값 ─────────
 const GAME_SEC=30;
-const LEVELS=[ // 7.5초마다 한 단계: 나와 있는 시간(ms), 다음 등장 간격(ms), 동시 최대, 원투 미트 비율, 주먹 비율, 배경 비트 BPM
- {stay:1300,gap:[750,1050],max:1,ot:.25,fist:.10,bpm:104},
- {stay:1150,gap:[650,900], max:2,ot:.30,fist:.14,bpm:114},
- {stay:1000,gap:[560,800], max:2,ot:.35,fist:.18,bpm:124},
- {stay:880, gap:[480,700], max:3,ot:.38,fist:.22,bpm:134}];
+// 초급 = 안내문 초보용 / 중급 = 안내문 중급자용 + 1인칭 확장
+const MODES={
+ basic:{name:'초급',levels:[{stay:1150,gap:[650,950],max:2,ot:0,fist:0,bpm:104}],gold:0,comboAt:Infinity,gauge:false,
+  coupons:[{min:20,tier:'20점 달성',title:'SHADOW ARENA 앱 체험 1주 무료',desc:'AI 섀도복싱 코칭 맛보기',code:'SA-TRY-7D'}]},
+ pro:{name:'중급',levels:[ // 7.5초마다 한 단계: 나와 있는 시간(ms), 다음 등장 간격(ms), 동시 최대, 원투 비율, 주먹 비율, 비트 BPM
+  {stay:1300,gap:[750,1050],max:1,ot:.25,fist:.10,bpm:104},
+  {stay:1150,gap:[650,900], max:2,ot:.30,fist:.14,bpm:114},
+  {stay:1000,gap:[560,800], max:2,ot:.35,fist:.18,bpm:124},
+  {stay:880, gap:[480,700], max:3,ot:.38,fist:.22,bpm:134}],gold:.05,comboAt:3,gauge:true,
+  coupons:[
+  {min:80,tier:'GOLD · 80점 달성',title:'미트 코치 1:1 PT 1회 무료',desc:'SHADOW CAMP 제주 전담 코치와 미트 1라운드',code:'SA-GOLD-PT1'},
+  {min:60,tier:'SILVER · 60점 달성',title:'SHADOW CAMP 3만 원 할인',desc:'제주 2박 3일 캠프 신청 시 사용',code:'SA-CAMP-30K'},
+  {min:40,tier:'BRONZE · 40점 달성',title:'SHADOW ARENA BASIC 1개월 무료',desc:'AI 개인 코칭 이용권 한 달',code:'SA-BASIC-1M'}]}};
+let mode='basic',M=MODES.basic;
 const PTS={jab:1,ot:2,otHalf:1,gold:4,fist:-3,pound:1,comboBonus:1};
-const GOLD_RATE=.05, COMBO_BONUS_AT=5, DOUBLE_MS=380, GAUGE_MAX=18, GAUGE_GAIN={jab:1,ot:2,gold:2}, FIST_GAUGE_LOSS=4;
+const DOUBLE_MS=380, GAUGE_MAX=18, GAUGE_GAIN={jab:1,ot:2,gold:2}, FIST_GAUGE_LOSS=4;
 const CLINCH_WAIT=2600, GRAB_MS=2500;
-const COUPONS=[
- {min:80,tier:'GOLD · 80점 달성',title:'미트 코치 1:1 PT 1회 무료',desc:'SHADOW CAMP 제주 전담 코치와 미트 1라운드',code:'SA-GOLD-PT1'},
- {min:60,tier:'SILVER · 60점 달성',title:'SHADOW CAMP 3만 원 할인',desc:'제주 2박 3일 캠프 신청 시 사용',code:'SA-CAMP-30K'},
- {min:40,tier:'BRONZE · 40점 달성',title:'SHADOW ARENA BASIC 1개월 무료',desc:'AI 개인 코칭 이용권 한 달',code:'SA-BASIC-1M'}];
 const SYM={jab:'#mittSym',ot:'#otSym',gold:'#goldSym',fist:'#fistSym',clinch:'#bagSym'};
 const TAG={jab:'잽 · 탭',ot:'원투 · 더블탭',gold:'황금 +4',fist:'피해!',clinch:'꾹 눌러 잡기!'};
-const BEST_KEY='shadow-arena-mitt-best-v3',MUTE_KEY='shadow-arena-mitt-mute';
+const BEST_KEY='shadow-arena-mitt-best-',MUTE_KEY='shadow-arena-mitt-mute';
 
 const $=id=>document.getElementById(id);
 const app=$('app'),wall=$('wall');const holes=[];
@@ -172,10 +190,15 @@ for(let i=0;i<9;i++){const h=document.createElement('div');h.className='hole';h.
  wall.appendChild(h);holes.push({el:h,i,use:h.querySelector('use'),tagEl:h.querySelector('.tag'),type:null,timer:0,firstAt:0,lock:0})}
 
 const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-let best=+store.get(BEST_KEY,0)||0,muted=store.get(MUTE_KEY,'0')==='1';
-function showBest(){$('bestHud').textContent=best;$('bestStart').textContent=`최고 기록 ${best}점`}showBest();
+let best=0,muted=store.get(MUTE_KEY,'0')==='1';
+function loadBest(){best=+store.get(BEST_KEY+mode,0)||0;showBest()}
+function showBest(){$('bestHud').textContent=best;$('bestStart').textContent=`${M.name} 최고 기록 ${best}점`}
 const isTouch=matchMedia('(pointer:coarse)').matches;
-if(!isTouch){$('help').textContent='클릭 = 잽 · 분홍 원투 미트는 더블클릭 · 잡기: 왼쪽 누른 채 오른쪽 클릭 연타';$('grabhint').textContent='왼쪽 버튼 누른 채 오른쪽 클릭 연타'}
+function setMode(m){mode=m;M=MODES[m];$('mBasic').classList.toggle('on',m==='basic');$('mPro').classList.toggle('on',m==='pro');$('rulesBasic').hidden=m!=='basic';$('rulesPro').hidden=m!=='pro';
+ app.classList.toggle('basic',m==='basic');$('go').textContent=`${M.name} 모드 시작`;
+ $('help').textContent=m==='basic'?(isTouch?'미트를 탭하세요!':'미트를 클릭하세요!'):(isTouch?'탭 = 잽 · 분홍 원투 미트는 더블탭':'클릭 = 잽 · 분홍 원투 미트는 더블클릭 · 잡기: 왼쪽 누른 채 오른쪽 클릭 연타');
+ $('grabhint').textContent=isTouch?'누른 채로 다른 손가락으로 연타':'왼쪽 버튼 누른 채 오른쪽 클릭 연타';loadBest()}
+$('mBasic').onclick=()=>setMode('basic');$('mPro').onclick=()=>setMode('pro');setMode('basic');
 
 // ───────── 소리 ─────────
 let ac=null,master=null;
@@ -209,12 +232,12 @@ function releaseHold(){if(holdL){holdL.cancel();holdL=null}}
 // ───────── 게임 ─────────
 let score=0,combo=0,gauge=0,running=false,startAt=0,level=0,spawnT=0,raf=0,clinchOn=false,clinchHole=null,grab=null,stats={};
 const elapsed=()=>(performance.now()-startAt)/1000;
-function lvl(){return LEVELS[Math.min(LEVELS.length-1,Math.floor(elapsed()/(GAME_SEC/LEVELS.length)))]}
-function setType(h,type){h.type=type;h.use.setAttribute('href',SYM[type]);h.tagEl.textContent=TAG[type];h.el.className='hole up t-'+type}
+function lvl(){const L=M.levels;return L[Math.min(L.length-1,Math.floor(elapsed()/(GAME_SEC/L.length)))]}
+function setType(h,type){h.type=type;h.use.setAttribute('href',SYM[type]);h.tagEl.textContent=mode==='basic'&&type==='jab'?'탭!':TAG[type];h.el.className='hole up t-'+type}
 function spawn(){if(!running)return;const L=lvl();
  if(!grab){const up=holes.filter(h=>h.type&&h.type!=='clinch').length;
   if(up<L.max){const free=holes.filter(h=>!h.type&&performance.now()>h.lock);if(free.length){const h=free[Math.floor(Math.random()*free.length)];const r=Math.random();
-   const type=r<GOLD_RATE?'gold':r<GOLD_RATE+L.fist?'fist':r<GOLD_RATE+L.fist+L.ot?'ot':'jab';
+   const G=M.gold;const type=r<G?'gold':r<G+L.fist?'fist':r<G+L.fist+L.ot?'ot':'jab';
    setType(h,type);h.firstAt=0;const stay=type==='gold'?L.stay*.6:type==='ot'?L.stay*1.1:L.stay;clearTimeout(h.timer);h.timer=setTimeout(()=>timeout(h),stay)}}}
  spawnT=setTimeout(spawn,L.gap[0]+Math.random()*(L.gap[1]-L.gap[0]))}
 function hide(h,lockMs=0){h.type=null;h.firstAt=0;h.el.className='hole';clearTimeout(h.timer);h.lock=performance.now()+lockMs}
@@ -229,9 +252,9 @@ function big(t,c){const e=$('big');e.textContent=t;e.style.color=c;e.classList.r
 function flash(white){const f=$('flash');f.classList.toggle('white',!!white);f.classList.remove('on');void f.offsetWidth;f.classList.add('on')}
 function shake(){wall.classList.remove('shake');void wall.offsetWidth;wall.classList.add('shake')}
 function setScore(v){score=Math.max(0,v);$('score').textContent=score}
-function setGauge(v){gauge=Math.max(0,Math.min(GAUGE_MAX,v));const p=Math.round(gauge/GAUGE_MAX*100);$('gfill').style.width=p+'%';$('gtext').textContent=p+'%';$('gauge').classList.toggle('full',gauge>=GAUGE_MAX);
+function setGauge(v){if(!M.gauge)v=0;gauge=Math.max(0,Math.min(GAUGE_MAX,v));const p=Math.round(gauge/GAUGE_MAX*100);$('gfill').style.width=p+'%';$('gtext').textContent=p+'%';$('gauge').classList.toggle('full',gauge>=GAUGE_MAX);
  if(gauge>=GAUGE_MAX&&!clinchOn&&!grab&&running)callClinch()}
-function addCombo(){combo++;stats.maxCombo=Math.max(stats.maxCombo,combo);if(combo>=COMBO_BONUS_AT)info(`🔥 ${combo} 콤보! 한 방에 +1 보너스`);else if(combo>=2)info(`${combo} 콤보`,'#f3f9ff');return combo>=COMBO_BONUS_AT?PTS.comboBonus:0}
+function addCombo(){combo++;stats.maxCombo=Math.max(stats.maxCombo,combo);if(combo>=M.comboAt)info(`🔥 ${combo} 콤보! 한 방에 +1 보너스`);else if(combo>=2&&mode==='pro')info(`${combo} 콤보`,'#f3f9ff');return combo>=M.comboAt?PTS.comboBonus:0}
 function breakCombo(){combo=0;info('')}
 function scoreHit(h,base,label,color,g){const b=addCombo();const pts=base+b;setScore(score+pts);setGauge(gauge+g);floatText(h,`${label} +${pts}`,color);if(navigator.vibrate)navigator.vibrate(12)}
 function resolveOT(h,full){if(full){scoreHit(h,PTS.ot,'원투!','#ec62a8',GAUGE_GAIN.ot);SFX.onetwo();stats.onetwo++;h.el.classList.add('whack');setTimeout(()=>hide(h,250),120)}
@@ -271,21 +294,21 @@ function onHit(h,e){const t=performance.now();
 function tick(){if(!running)return;const left=Math.max(0,GAME_SEC-elapsed());
  $('time').textContent=Math.ceil(left);$('time').classList.toggle('low',left<=5);$('bar').style.transform=`scaleX(${left/GAME_SEC})`;
  if(grab){const k=Math.max(0,(grab.until-performance.now())/GRAB_MS);$('grabbar').style.transform=`scaleX(${k})`;if(k<=0)endGrab()}
- const nl=Math.min(LEVELS.length-1,Math.floor(elapsed()/(GAME_SEC/LEVELS.length)));if(nl>level){level=nl;big(`LEVEL ${level+1}`,'#39e2f1');SFX.level()}
+ const nl=Math.min(M.levels.length-1,Math.floor(elapsed()/(GAME_SEC/M.levels.length)));if(nl>level){level=nl;big(`LEVEL ${level+1}`,'#39e2f1');SFX.level()}
  if(left<=0)return end();raf=requestAnimationFrame(tick)}
 function start(){const a=audio();score=0;combo=0;level=0;stats={jab:0,onetwo:0,gold:0,fist:0,pounds:0,maxCombo:0};clinchOn=false;clinchHole=null;if(grab)endGrab();
  setScore(0);setGauge(0);info('');holes.forEach(h=>hide(h));$('start').hidden=true;$('result').hidden=true;
- running=true;startAt=performance.now();if(a){beatNext=a.currentTime+.05;beatN=0;clearTimeout(beatTimer);beatLoop()}big('LEVEL 1','#39e2f1');tick();spawnT=setTimeout(spawn,700)}
+ running=true;startAt=performance.now();if(a){beatNext=a.currentTime+.05;beatN=0;clearTimeout(beatTimer);beatLoop()}big(mode==='pro'?'LEVEL 1':'START!','#39e2f1');tick();spawnT=setTimeout(spawn,700)}
 function end(){running=false;if(grab)endGrab();clearTimeout(spawnT);clearTimeout(beatTimer);cancelAnimationFrame(raf);holes.forEach(h=>hide(h));info('');$('time').textContent='0';$('bar').style.transform='scaleX(0)';SFX.end();
- const nb=score>best;if(nb){best=score;store.set(BEST_KEY,best);showBest()}
+ const nb=score>best;if(nb){best=score;store.set(BEST_KEY+mode,best);showBest()}
  $('final').textContent=score;$('newbest').textContent=nb&&score>0?'🏆 최고 기록 갱신!':`최고 기록 ${best}점`;
- $('recap').textContent=`잽 ${stats.jab} · 원투 ${stats.onetwo} · 황금 ${stats.gold} · 파운딩 ${stats.pounds}방 · 최대 콤보 ${stats.maxCombo}`;
- const c=COUPONS.find(x=>score>=x.min),cp=$('coupon');const low=COUPONS[COUPONS.length-1].min;
+ $('recap').textContent=mode==='pro'?`중급 · 잽 ${stats.jab} · 원투 ${stats.onetwo} · 황금 ${stats.gold} · 파운딩 ${stats.pounds}방 · 최대 콤보 ${stats.maxCombo}`:`초급 · 맞힌 미트 ${stats.jab}개`;
+ const C=M.coupons;const c=C.find(x=>score>=x.min),cp=$('coupon');const low=C[C.length-1].min;
  if(c){cp.className='coupon';cp.innerHTML=`<div class="tier">${c.tier}</div><h2>${c.title}</h2><p>${c.desc} (수업용 가상 쿠폰)</p><span class="code">${c.code}</span>`}
- else{cp.className='coupon none';cp.innerHTML=`<div class="tier" style="color:var(--muted)">쿠폰까지 ${low-score}점 남았어요</div><h2>${low}점부터 쿠폰 지급!</h2><p>원투 더블탭과 클린치 파운딩으로 점수를 크게 올려 보세요.</p>`}
- const nx=[...COUPONS].reverse().find(x=>score<x.min);$('next').textContent=c&&nx?`${nx.min-score}점 더 얻으면 → ${nx.title}`:'';
+ else{cp.className='coupon none';cp.innerHTML=`<div class="tier" style="color:var(--muted)">쿠폰까지 ${low-score}점 남았어요</div><h2>${low}점부터 쿠폰 지급!</h2><p>${mode==='pro'?'원투 더블탭과 클린치 파운딩으로 점수를 크게 올려 보세요.':'미트가 나오자마자 빠르게 탭해 보세요.'}</p>`}
+ const nx=[...C].reverse().find(x=>score<x.min);$('next').textContent=c&&nx?`${nx.min-score}점 더 얻으면 → ${nx.title}`:'';
  $('result').hidden=false}
-$('go').onclick=start;$('again').onclick=start;
+$('go').onclick=start;$('again').onclick=start;$('toMenu').onclick=()=>{$('result').hidden=true;$('start').hidden=false};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)end()});
 </script>
 </body></html>
