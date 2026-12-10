@@ -1,34 +1,47 @@
 const el=id=>document.getElementById(id);
 const prices={BASIC:9900,PLUS:14900};
 function closeModal(){el('modal').classList.remove('open')}
-// ▼ 입금 계좌 정보 (여기만 바꾸면 결제창에 반영됩니다)
-const BANK={name:'KB국민은행',account:'937702-01-768311',holder:'신상우'};
-function copyAccount(btn){
- const text=BANK.account.replace(/-/g,'');
- const done=()=>{btn.textContent='복사됨 ✓';setTimeout(()=>btn.textContent='계좌번호 복사',1500)};
- if(navigator.clipboard?.writeText){navigator.clipboard.writeText(text).then(done).catch(()=>prompt('계좌번호를 복사하세요',text))}
- else prompt('계좌번호를 복사하세요',text);
-}
+// ▼ 가상계좌 결제 (수업용 시연). 실제 PG 연동 없이 '주문마다 가상계좌가 발급되는 흐름'만 보여 줍니다.
+//   계좌번호에 TEST가 들어가 실제 계좌와 겹치지 않고, 개인 계좌·이름은 사용하지 않습니다.
+const VBANK={bank:'SHADOW 테스트은행',holder:'SHADOW ARENA',hours:24};
+function makeVAccount(){const d=()=>Math.floor(Math.random()*10);let n='';for(let i=0;i<8;i++)n+=d();return `000-TEST-${n.slice(0,4)}-${n.slice(4)}`}
+function fmtDue(h){const t=new Date(Date.now()+h*3600e3);const p=x=>String(x).padStart(2,'0');return `${t.getMonth()+1}월 ${t.getDate()}일 ${p(t.getHours())}:${p(t.getMinutes())}까지`}
+function copyText(btn,text,label){const done=()=>{btn.textContent='복사됨 ✓';setTimeout(()=>btn.textContent=label,1500)};
+ if(navigator.clipboard?.writeText){navigator.clipboard.writeText(text).then(done).catch(()=>prompt('복사하세요',text))}else prompt('복사하세요',text)}
 document.querySelectorAll('[data-plan]').forEach(btn=>btn.addEventListener('click',()=>{
  const plan=btn.dataset.plan;
  const order='SA-'+Math.random().toString(36).slice(2,8).toUpperCase();
  const amount=prices[plan].toLocaleString('ko-KR');
- el('modalBody').innerHTML=`<div class="eyebrow">CHECKOUT / 무통장 입금</div><h2>${plan} 이용권</h2>
+ // 1단계: 주문 확인
+ el('modalBody').innerHTML=`<div class="eyebrow">CHECKOUT · 가상계좌</div><h2>${plan} 이용권</h2>
  <div class="summary"><span>${plan} 월 이용권</span><strong>${amount}원</strong></div>
- <div class="bank"><div class="bank-row"><span>은행</span><b>${BANK.name}</b></div>
- <div class="bank-row"><span>계좌번호</span><b class="bank-num">${BANK.account}</b></div>
- <div class="bank-row"><span>예금주</span><b>${BANK.holder}</b></div>
- <div class="bank-row"><span>주문번호</span><b>${order}</b></div>
- <button class="btn alt" id="copyAcc" style="width:100%;margin-top:12px">계좌번호 복사</button></div>
- <p class="small muted">입금자명 뒤에 주문번호를 함께 적어 주세요. SHADOW ARENA는 과제용 프로토타입으로, 유료 기능은 아직 개발 중입니다.</p>
- <div class="modal-actions"><button class="btn alt" id="cancelOrder">취소</button><button class="btn" id="makeOrder">입금 안내 확인</button></div>`;
+ <div class="bank"><div class="bank-row"><span>결제 수단</span><b>가상계좌 (무통장입금)</b></div><div class="bank-row"><span>주문번호</span><b>${order}</b></div></div>
+ <p class="small muted">주문마다 입금 전용 가상계좌가 새로 발급됩니다. 수업용 시연으로 실제 입금은 되지 않습니다.</p>
+ <div class="modal-actions"><button class="btn alt" id="cancelOrder">취소</button><button class="btn" id="issue">계좌 발급</button></div>`;
  el('modal').classList.add('open');el('cancelOrder').onclick=closeModal;
- el('copyAcc').onclick=e=>copyAccount(e.currentTarget);
- el('makeOrder').onclick=()=>{
-  try{localStorage.setItem('shadow-arena-order',JSON.stringify({plan,order,createdAt:new Date().toISOString()}))}catch(e){}
-  el('modalBody').innerHTML=`<div class="eyebrow">ORDER RECEIVED</div><h2 style="color:var(--cyan)">✓ 주문 접수 완료</h2><p>선택한 상품: <b>${plan}</b> · ${amount}원<br>주문번호: <b>${order}</b></p><p class="muted small">${BANK.name} ${BANK.account} (예금주 ${BANK.holder})</p><div class="modal-actions"><button class="btn alt" id="closeDone">닫기</button><a class="btn" href="#app" id="goApp">앱 체험하기</a></div>`;
-  el('closeDone').onclick=closeModal;el('goApp').onclick=closeModal;
- };
+ el('issue').onclick=()=>{
+  // 2단계: 발급 중
+  el('modalBody').innerHTML=`<div class="eyebrow">ISSUING</div><h2>가상계좌 발급 중…</h2><div class="bank" style="text-align:center;padding:26px"><div style="font-size:34px">🏦</div><p class="muted small" style="margin:8px 0 0">결제대행사에 주문 전용 계좌를 요청하고 있어요</p></div>`;
+  setTimeout(()=>{
+   const acc=makeVAccount(),due=fmtDue(VBANK.hours);
+   // 3단계: 발급 완료
+   el('modalBody').innerHTML=`<div class="eyebrow">VIRTUAL ACCOUNT</div><h2>가상계좌가 발급됐어요</h2>
+   <div class="bank"><div class="bank-row"><span>은행</span><b>${VBANK.bank}</b></div>
+   <div class="bank-row"><span>계좌번호</span><b class="bank-num">${acc}</b></div>
+   <div class="bank-row"><span>예금주</span><b>${VBANK.holder}</b></div>
+   <div class="bank-row"><span>입금 금액</span><b>${amount}원</b></div>
+   <div class="bank-row"><span>입금 기한</span><b style="color:var(--pink)">${due}</b></div>
+   <div class="bank-row"><span>주문번호</span><b>${order}</b></div>
+   <button class="btn alt" id="copyAcc" style="width:100%;margin-top:12px">계좌번호 복사</button></div>
+   <p class="small muted">이 계좌는 이 주문 전용이에요. 기한 안에 정확한 금액을 입금하면 자동으로 결제가 확인됩니다.<br><b style="color:var(--gold)">※ 수업용 테스트 가상계좌 · 실제 입금 불가</b></p>
+   <div class="modal-actions"><button class="btn alt" id="later">나중에</button><button class="btn" id="paid">입금했어요</button></div>`;
+   el('copyAcc').onclick=e=>copyText(e.currentTarget,acc,'계좌번호 복사');el('later').onclick=closeModal;
+   el('paid').onclick=()=>{
+    try{localStorage.setItem('shadow-arena-order',JSON.stringify({plan,order,createdAt:new Date().toISOString()}))}catch(e){}
+    // 4단계: 입금 확인 → 결제 완료
+    el('modalBody').innerHTML=`<div class="eyebrow">PAYMENT CONFIRMED</div><h2 style="color:var(--cyan)">✓ 결제 완료</h2><p>${plan} 이용권 · ${amount}원<br>주문번호: <b>${order}</b></p><p class="muted small">가상계좌 입금이 자동 확인되어 이용권이 활성화됐어요. (수업용 시연)</p><div class="modal-actions"><button class="btn alt" id="closeDone">닫기</button><a class="btn" href="#app" id="goApp">앱 체험하기</a></div>`;
+    el('closeDone').onclick=closeModal;el('goApp').onclick=closeModal};
+  },900)};
 }));
 el('modal').addEventListener('click',e=>{if(e.target===el('modal'))closeModal()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 const missions=[['JAB → CROSS → DUCK',5],['JAB → JAB → CROSS',3],['CROSS → HOOK → DUCK',8]];let selected=0,score=0;
