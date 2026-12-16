@@ -46,9 +46,9 @@ document.querySelectorAll('[data-plan]').forEach(btn=>btn.addEventListener('clic
 el('modal').addEventListener('click',e=>{if(e.target===el('modal'))closeModal()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 // ───────── AI 자동 판정 (관절 좌표로 동작 인식) ─────────
 // 판정 기준 값: 실제로 해 보고 너무 잘 잡히거나 안 잡히면 여기 숫자만 조절하세요.
-const TUNE={extAng:135,restAng:112,fwdZ:-0.2,restZ:-0.1,ext2d:1.0,rest2d:.8,hookMove:.45,hookWin:350,duckDrop:.42,duckUp:.2,gap:220};
+const TUNE={extAng:135,restAng:112,fwdZ:-0.2,restZ:-0.1,ext2d:1.0,rest2d:.8,hookMove:.45,hookWin:350,duckDrop:.30,duckUp:.14,gap:220};
 function makeDetector(){
- const arm={L:{st:'rest',t:0,hist:[]},R:{st:'rest',t:0,hist:[]}};let lead='L',base=null,ducking=false;
+ const arm={L:{st:'rest',t:0,hist:[]},R:{st:'rest',t:0,hist:[]}};let lead='L',base=null,nbase=null,swB=1,ducking=false,lastP=-1e9;
  const IDX={L:{s:11,e:13,w:15},R:{s:12,e:14,w:16}};
  const ang=(a,b,c)=>{const u=[a.x-b.x,a.y-b.y,(a.z||0)-(b.z||0)],v=[c.x-b.x,c.y-b.y,(c.z||0)-(b.z||0)];const m=Math.hypot(...u)*Math.hypot(...v)||1;return Math.acos(Math.max(-1,Math.min(1,(u[0]*v[0]+u[1]*v[1]+u[2]*v[2])/m)))*180/Math.PI};
  return{setLead(l){lead=l},info:{},update(lm,wlm,t,W,H){
@@ -68,18 +68,22 @@ function makeDetector(){
    const hookShape=k===lead&&elbowUp>-.32&&a3>55&&a3<130;
    const sweep=A.hist.length>2&&(A.hist[0].dx-A.hist[A.hist.length-1].dx)>TUNE.hookMove;
    if(A.st==='rest'&&t-A.t>TUNE.gap){
-    if(hookShape&&sweep){ev.push('HOOK');A.st='out';A.t=t;A.hist.length=0}
-    else if(extended){ev.push(k===lead?'JAB':'CROSS');A.st='out';A.t=t}}
+    if(hookShape&&sweep){ev.push('HOOK');A.st='out';A.t=t;A.hist.length=0;lastP=t}
+    else if(extended){ev.push(k===lead?'JAB':'CROSS');A.st='out';A.t=t;lastP=t}}
    else if(A.st==='out'&&rest&&!hookShape)A.st='rest';
    if(A.st==='out')anyOut=true;
    this.info[k]={a3:Math.round(a3),dz:+dz.toFixed(2),ext:+ext.toFixed(2),up:+elbowUp.toFixed(2)}}
-  // 더킹: 어깨 높이가 평소(기준선)보다 확 내려감
-  if(base===null)base=sy;
-  const drop=(sy-base)/sw;
-  if(!ducking&&drop>TUNE.duckDrop){ducking=true;ev.push('DUCK')}
-  else if(ducking&&drop<TUNE.duckUp)ducking=false;
-  if(!ducking&&!anyOut&&Math.abs(drop)<.15)base=base*.97+sy*.03;   // 평소 자세일 때만 기준선을 천천히 갱신
-  this.info.drop=+drop.toFixed(2);return ev}}}
+  // 더킹: 어깨(와 머리) 높이가 평소 서 있을 때보다 확 내려감
+  // 기준선 = "서 있을 때 높이". 위로 올라가면 바로 따라가고, 아래로는 아주 천천히만 따라감(앉아서 시작해도 몇 초면 맞춰짐)
+  const ny=vis(0)?P(0).y:null;
+  if(base===null){base=sy;swB=sw;nbase=ny}
+  if(!ducking){swB=swB*.95+sw*.05}
+  const drop=(sy-base)/swB,ndrop=(ny!==null&&nbase!==null)?(ny-nbase)/swB:0,d=Math.max(drop,ndrop*.85);
+  if(!ducking&&d>TUNE.duckDrop&&t-lastP>250){ducking=true;ev.push('DUCK')}
+  else if(ducking&&d<TUNE.duckUp)ducking=false;
+  if(sy<base)base+=(sy-base)*.35;else if(!ducking)base+=(sy-base)*.012;
+  if(ny!==null){if(nbase===null)nbase=ny;if(ny<nbase)nbase+=(ny-nbase)*.35;else if(!ducking)nbase+=(ny-nbase)*.012}
+  this.info.drop=+d.toFixed(2);return ev}}}
 
 const MOVE_KO={JAB:'잽',CROSS:'크로스',HOOK:'훅',DUCK:'더킹'},MOVE_COL={JAB:'#2EE6FF',CROSS:'#FF4FA8',HOOK:'#FFB21E',DUCK:'#7CFF6B'};
 const missions=[{seq:['JAB','CROSS','DUCK'],pts:5},{seq:['JAB','JAB','CROSS'],pts:3},{seq:['JAB','CROSS','HOOK'],pts:8},{seq:['CROSS','HOOK','DUCK'],pts:8}];
