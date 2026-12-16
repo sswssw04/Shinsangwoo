@@ -81,20 +81,20 @@ function makeDetector(){
   if(!ducking&&!anyOut&&Math.abs(drop)<.15)base=base*.97+sy*.03;   // 평소 자세일 때만 기준선을 천천히 갱신
   this.info.drop=+drop.toFixed(2);return ev}}}
 
-const MOVE_KO={JAB:'잽',CROSS:'크로스',HOOK:'훅',DUCK:'더킹'},MOVE_COL={JAB:'#39e2f1',CROSS:'#ec62a8',HOOK:'#39e2f1',DUCK:'#e6b871'};
+const MOVE_KO={JAB:'잽',CROSS:'크로스',HOOK:'훅',DUCK:'더킹'},MOVE_COL={JAB:'#2EE6FF',CROSS:'#FF4FA8',HOOK:'#FFB21E',DUCK:'#7CFF6B'};
 const missions=[{seq:['JAB','CROSS','DUCK'],pts:5},{seq:['JAB','JAB','CROSS'],pts:3},{seq:['JAB','CROSS','HOOK'],pts:8},{seq:['CROSS','HOOK','DUCK'],pts:8}];
 let selected=0,score=0,stepI=0,stepT=0;const det=makeDetector();
-function renderSteps(){const m=missions[selected];el('steps').innerHTML=m.seq.map((x,i)=>`<span class="${i<stepI?'ok':i===stepI?'now':''}">${MOVE_KO[x]}</span>`).join('');el('mpts').textContent=`성공 시 +${m.pts}점`}
+function renderSteps(){const m=missions[selected];el('steps').innerHTML=m.seq.map((x,i)=>`<span class="${i<stepI?'ok':i===stepI?'now':''}">${MOVE_KO[x]}</span>`).join('');el('mpts').textContent=`성공 시 +${m.pts}점`;const nx=m.seq[Math.min(stepI,m.seq.length-1)];el('nextov').innerHTML=stepI>=m.seq.length?'<b style="color:#62FF8A">콤보 완성!</b>':`다음 ▶ <b style="color:${MOVE_COL[nx]}">${MOVE_KO[nx]}</b><span>${stepI+1}/${m.seq.length}</span>`}
 function showMission(){stepI=0;renderSteps()}
 let ac=null;function tone(f,d=.12,type='triangle',v=.25){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
-function hitText(txt,col){const h=el('hit');h.textContent=txt;h.style.color=col;h.classList.remove('show');void h.offsetWidth;h.classList.add('show')}
+function hitText(txt,col,sub){const h=el('hit');h.innerHTML=txt+(sub?`<small>${sub}</small>`:'');h.style.color=col;h.classList.remove('show');void h.offsetWidth;h.classList.add('show')}
 function onMove(mv){const now=performance.now();el('last').textContent=MOVE_KO[mv];const m=missions[selected];
  if(stepI>0&&now-stepT>4000){stepI=0;el('result').textContent='시간 초과! 처음부터 다시.'}
  if(mv===m.seq[stepI]){stepI++;stepT=now;hitText(MOVE_KO[mv]+'!',MOVE_COL[mv]);tone(mv==='DUCK'?300:180,.14);
-  if(stepI>=m.seq.length){score+=m.pts;el('score').textContent=score+'점';el('result').textContent=`콤보 성공! +${m.pts}점`;hitText(`NICE! +${m.pts}`,'#5ef08a');[523,659,784].forEach((f,i)=>setTimeout(()=>tone(f,.15,'sine',.15),i*90));
+  if(stepI>=m.seq.length){score+=m.pts;el('score').textContent=score+'점';el('result').textContent=`콤보 성공! +${m.pts}점`;hitText(`NICE! +${m.pts}`,'#62FF8A','콤보 성공!');[523,659,784].forEach((f,i)=>setTimeout(()=>tone(f,.15,'sine',.15),i*90));
    renderSteps();setTimeout(()=>{selected=(selected+1)%missions.length;showMission();el('result').textContent='다음 콤보!'},1100);return}
   el('result').textContent=`좋아요! 다음은 ${MOVE_KO[m.seq[stepI]]}`}
- else{hitText(MOVE_KO[mv],'#a0b0c2');el('result').textContent=`그건 ${MOVE_KO[mv]}! 지금은 ${MOVE_KO[m.seq[stepI]]} 차례예요.`}
+ else{hitText(MOVE_KO[mv]+' ✕','#FF6B4A',`지금은 ${MOVE_KO[m.seq[stepI]]}!`);el('result').textContent=`그건 ${MOVE_KO[mv]}! 지금은 ${MOVE_KO[m.seq[stepI]]} 차례예요.`}
  renderSteps()}
 el('next').onclick=()=>{selected=(selected+1)%missions.length;showMission();el('result').textContent='새 콤보가 나왔어요.'};
 el('reset').onclick=()=>{score=0;el('score').textContent='0점';showMission();el('result').textContent='점수를 초기화했어요.'};
@@ -115,9 +115,9 @@ async function setupPose(){if(!window.Pose)await script('https://cdn.jsdelivr.ne
  if(DEBUG)el('last').textContent=JSON.stringify(det.info);
  })}
 async function loop(){if(!active||!pose||!stream)return;if(!working&&video.readyState>=2){working=true;try{await pose.send({image:video})}catch(e){el('poseState').textContent='추적 오류'}finally{working=false}}if(active)frame=requestAnimationFrame(loop)}
-function stopCamera(){active=false;if(frame)cancelAnimationFrame(frame);if(stream){stream.getTracks().forEach(x=>x.stop());stream=null}video.srcObject=null;ctx.clearRect(0,0,canvas.width,canvas.height);el('placeholder').style.display='block';el('status').textContent='● CAMERA OFFLINE';el('camState').textContent='미연결';el('poseState').textContent='대기 중';el('start').disabled=false;el('stop').disabled=true}
+function stopCamera(){active=false;video.parentElement.classList.remove('on');if(frame)cancelAnimationFrame(frame);if(stream){stream.getTracks().forEach(x=>x.stop());stream=null}video.srcObject=null;ctx.clearRect(0,0,canvas.width,canvas.height);el('placeholder').style.display='block';el('status').textContent='● CAMERA OFFLINE';el('camState').textContent='미연결';el('poseState').textContent='대기 중';el('start').disabled=false;el('stop').disabled=true}
 el('start').onclick=async()=>{if(stream)return;if(!navigator.mediaDevices?.getUserMedia){el('result').textContent='카메라 접근에는 HTTPS 또는 localhost 접속이 필요합니다.';return}
- try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960},height:{ideal:720}},audio:false});video.srcObject=stream;await video.play();el('placeholder').style.display='none';el('status').textContent='● CAMERA ONLINE';el('camState').textContent='연결됨';el('start').disabled=true;el('stop').disabled=false;el('poseState').textContent='모델 로딩';el('result').textContent='관절 인식 모델을 불러오는 중이에요…';
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960},height:{ideal:720}},audio:false});video.srcObject=stream;await video.play();el('placeholder').style.display='none';video.parentElement.classList.add('on');el('status').textContent='● CAMERA ONLINE';el('camState').textContent='연결됨';el('start').disabled=true;el('stop').disabled=false;el('poseState').textContent='모델 로딩';el('result').textContent='관절 인식 모델을 불러오는 중이에요…';
  try{await setupPose();active=true;loop();el('result').textContent='가드 자세로 2초 서 있다가 콤보를 시작하세요!'}catch(e){el('poseState').textContent='모델 연결 실패';el('result').textContent='카메라는 연결됐지만 관절 인식 모델을 못 불러왔어요. 인터넷 연결을 확인해 주세요.'}
  }catch(e){el('result').textContent='카메라 접근 실패. 브라우저 권한을 확인해 주세요.';stopCamera()}};
 el('stop').onclick=stopCamera;window.addEventListener('pagehide',stopCamera);
