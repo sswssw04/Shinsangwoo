@@ -79,14 +79,14 @@ function makeDetector(){
   if(base===null){base=sy;swB=sw;nbase=ny}
   if(!ducking){swB=swB*.95+sw*.05}
   const drop=(sy-base)/swB,ndrop=(ny!==null&&nbase!==null)?(ny-nbase)/swB:0,d=Math.max(drop,ndrop*.85);
-  if(!ducking&&d>TUNE.duckDrop&&t-lastP>250){ducking=true;ev.push('DUCK')}
+  if(!ducking&&d>TUNE.duckDrop&&t-lastP>250){ducking=true}
   else if(ducking&&d<TUNE.duckUp)ducking=false;
   if(sy<base)base+=(sy-base)*.35;else if(!ducking)base+=(sy-base)*.012;
   if(ny!==null){if(nbase===null)nbase=ny;if(ny<nbase)nbase+=(ny-nbase)*.35;else if(!ducking)nbase+=(ny-nbase)*.012}
   this.info.drop=+d.toFixed(2);return ev}}}
 
 const MOVE_KO={JAB:'잽',CROSS:'크로스',HOOK:'훅',DUCK:'더킹'},MOVE_COL={JAB:'#2EE6FF',CROSS:'#FF4FA8',HOOK:'#FFB21E',DUCK:'#7CFF6B'};
-const missions=[{seq:['JAB','CROSS','DUCK'],pts:5},{seq:['JAB','JAB','CROSS'],pts:3},{seq:['JAB','CROSS','HOOK'],pts:8},{seq:['CROSS','HOOK','DUCK'],pts:8}];
+const missions=[{seq:['JAB','CROSS'],pts:3},{seq:['JAB','JAB','CROSS'],pts:5},{seq:['JAB','CROSS','HOOK'],pts:8},{seq:['JAB','HOOK','CROSS'],pts:8}];
 let selected=0,score=0,stepI=0,stepT=0;const det=makeDetector();
 function renderSteps(){const m=missions[selected];el('steps').innerHTML=m.seq.map((x,i)=>`<span class="${i<stepI?'ok':i===stepI?'now':''}">${MOVE_KO[x]}</span>`).join('');el('mpts').textContent=`성공 시 +${m.pts}점`;const nx=m.seq[Math.min(stepI,m.seq.length-1)];el('nextov').innerHTML=stepI>=m.seq.length?'<b style="color:#62FF8A">콤보 완성!</b>':`다음 ▶ <b style="color:${MOVE_COL[nx]}">${MOVE_KO[nx]}</b><span>${stepI+1}/${m.seq.length}</span>`}
 function showMission(){stepI=0;renderSteps()}
